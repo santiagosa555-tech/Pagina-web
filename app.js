@@ -1,7 +1,6 @@
 document.addEventListener("DOMContentLoaded", () => {
     const CSV_FILE = "logica.csv";
 
-    // Paleta tomada de estilos.css
     const COLORS = {
         trazo: "#092342",
         trazo2: "#114209",
@@ -10,27 +9,53 @@ document.addEventListener("DOMContentLoaded", () => {
         trazo5: "#420931"
     };
 
-    Papa.parse(CSV_FILE, {
-        download: true,
-        header: true,
-        skipEmptyLines: true,
-        complete: function(results) {
-            procesarDatos(results.data);
-        },
-        error: function(err) {
+    fetch(CSV_FILE)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("No se encontró el archivo logica.csv");
+            }
+            return response.text();
+        })
+        .then(textoCsv => {
+            const filas = parsearCsvNativo(textoCsv);
+            procesarDatos(filas);
+        })
+        .catch(err => {
             document.getElementById("kpi-repeticiones-detalle").textContent =
-                "No se pudo cargar logica.csv. Verifica que el archivo esté en el repositorio.";
+                "Error al cargar logica.csv: " + err.message;
             console.error(err);
+        });
+
+    function parsearCsvNativo(texto) {
+        const lineas = texto.trim().split(/\r?\n/);
+        if (lineas.length < 2) return new Array();
+
+        // Detecta si Excel usó coma (,) o punto y coma (;)
+        const separador = lineas.at(0).includes(";") ? ";" : ",";
+        const resultados = new Array();
+
+        for (let i = 1; i < lineas.length; i++) {
+            const columnas = lineas.at(i).split(separador);
+            if (columnas.length >= 2) {
+                resultados.push({
+                    id_sesion: columnas.at(0).trim(),
+                    fecha: columnas.at(1).trim()
+                });
+            }
         }
-    });
+        return resultados;
+    }
 
     function parsearFecha(fechaStr) {
-        // Convierte "dd-mm-aa" en objeto Date local
-        const partes = fechaStr.trim().split("-");
+        // Soporta dd-mm-aa o dd/mm/aa
+        const partes = fechaStr.trim().split(/[-\/]/);
         if (partes.length !== 3) return null;
-        const dia = parseInt(partes[0], 10);
-        const mes = parseInt(partes[1], 10) - 1;
-        const anio = 2000 + parseInt(partes[2], 10);
+
+        const dia = parseInt(partes.at(0), 10);
+        const mes = parseInt(partes.at(1), 10) - 1;
+        let anio = parseInt(partes.at(2), 10);
+        if (anio < 100) anio += 2000;
+
         return new Date(anio, mes, dia);
     }
 
@@ -38,18 +63,19 @@ document.addEventListener("DOMContentLoaded", () => {
         const registros = filas
             .map(f => ({
                 id: f.id_sesion,
-                fechaStr: f.fecha ? f.fecha.trim() : "",
-                fechaObj: f.fecha ? parsearFecha(f.fecha) : null
+                fechaStr: f.fecha,
+                fechaObj: parsearFecha(f.fecha)
             }))
             .filter(r => r.fechaObj && !isNaN(r.fechaObj));
 
-        if (registros.length === 0) return;
+        if (registros.length === 0) {
+            document.getElementById("kpi-repeticiones-detalle").textContent =
+                "El archivo logica.csv está vacío o el formato de fecha no coincide.";
+            return;
+        }
 
-        // 1. Conteo por año
         const conteoAnios = {};
-        // 2. Conteo por día de la semana (0=Dom ... 6=Sáb) -> reordenado Lun a Dom
-        const conteoDiasSemana =;
-        // 3. Agrupación por fecha exacta para detectar sesiones repetidas
+        const conteoDiasSemana = new Array(7).fill(0);
         const sesionesPorFecha = {};
 
         registros.forEach(reg => {
@@ -85,31 +111,35 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function renderizarConsistencia(registros) {
-        // Ordenar fechas únicas cronológicamente
-        const timestampsUnicos = [...new Set(registros.map(r => r.fechaObj.getTime()))].sort((a, b) => a - b);
+        const timestampsUnicos = Array.from(
+            new Set(registros.map(r => r.fechaObj.getTime()))
+        ).sort((a, b) => a - b);
 
-        // Calcular brechas en días entre sesiones únicas
-        const brechas = [];
+        const brechas = new Array();
         for (let i = 1; i < timestampsUnicos.length; i++) {
-            const diffDias = Math.round((timestampsUnicos[i] - timestampsUnicos[i - 1]) / (1000 * 60 * 60 * 24));
+            const diffDias = Math.round(
+                (timestampsUnicos.at(i) - timestampsUnicos.at(i - 1)) / (1000 * 60 * 60 * 24)
+            );
             brechas.push(diffDias);
         }
 
         brechas.sort((a, b) => a - b);
         const medianaBrecha = brechas.length > 0
-            ? brechas[Math.floor(brechas.length / 2)]
+            ? brechas.at(Math.floor(brechas.length / 2))
             : 0;
 
-        // Calcular porcentaje de semanas activas desde la primera hasta la última sesión
         const msPorSemana = 1000 * 60 * 60 * 24 * 7;
-        const primeraFecha = timestampsUnicos[0];
-        const ultimaFecha = timestampsUnicos[timestampsUnicos.length - 1];
+        const primeraFecha = timestampsUnicos.at(0);
+        const ultimaFecha = timestampsUnicos.at(timestampsUnicos.length - 1);
         const totalSemanas = Math.max(1, Math.ceil((ultimaFecha - primeraFecha) / msPorSemana));
 
         const semanasActivasSet = new Set(
             timestampsUnicos.map(ts => Math.floor((ts - primeraFecha) / msPorSemana))
         );
-        const pctSemanasActivas = Math.min(100, Math.round((semanasActivasSet.size / totalSemanas) * 100));
+        const pctSemanasActivas = Math.min(
+            100,
+            Math.round((semanasActivasSet.size / totalSemanas) * 100)
+        );
 
         document.getElementById("kpi-consistencia").textContent = `${pctSemanasActivas}%`;
         document.getElementById("kpi-consistencia-detalle").innerHTML =
@@ -124,12 +154,12 @@ document.addEventListener("DOMContentLoaded", () => {
             type: "bar",
             data: {
                 labels: etiquetas,
-                datasets: [{
+                datasets: new Array({
                     label: "Sesiones",
                     data: valores,
                     backgroundColor: colors.trazo5,
                     borderRadius: 6
-                }]
+                })
             },
             options: {
                 responsive: true,
@@ -143,19 +173,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function renderizarGraficaDias(conteoDias, colors) {
-        const dias = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+        const dias = new Array("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom");
 
         new Chart(document.getElementById("graficaDias"), {
             type: "bar",
             data: {
                 labels: dias,
-                datasets: [{
+                datasets: new Array({
                     label: "Sesiones",
                     data: conteoDias,
                     backgroundColor: colors.trazo4,
                     hoverBackgroundColor: colors.trazo,
                     borderRadius: 6
-                }]
+                })
             },
             options: {
                 responsive: true,
