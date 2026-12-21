@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Perfil Profesional</title>
+    <title>Perfil Profesional - Santiago Sabogal</title>
     <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
@@ -12,15 +12,57 @@
         <h1>Santiago Sabogal</h1>
         
         <h2>Matemático</h2>
-        <p> Me gustan las matemáticas, en particular la combinatoria y en general la historia de las matemáticas. Actualmente estoy leyendo sobre la antigua roma. </p>
-         <h3>
+        <p>Me gustan las matemáticas, en particular la combinatoria y en general la historia de las matemáticas. Actualmente estoy leyendo sobre la antigua roma.</p>
+        <h3>
             <a href="mailto:santiagosa555@gmail.com">santiagosa555@gmail.com</a>
         </h3>
-        
         <h3>
             <a href="hoja-de-vida.pdf" target="_blank">Hoja de vida (PDF)</a>
         </h3>
+
+        <!-- SECCIÓN DEL TABLERO DE ESTUDIO -->
+        <section class="dashboard-section">
+            <h2>Tablero de Sesiones de Estudio</h2>
+            <p class="dashboard-subtitle">Seguimiento cuantitativo y constancia de estudio.</p>
+
+            <!-- Tarjetas KPI (Repeticiones y Consistencia) -->
+            <div class="kpi-grid">
+                <div class="accent-block kpi-card">
+                    <span class="kpi-label">Días con múltiples sesiones</span>
+                    <div id="kpi-repeticiones" class="kpi-big-number">--</div>
+                    <p id="kpi-repeticiones-detalle" class="kpi-detail">Cargando datos...</p>
+                </div>
+
+                <div class="accent-block kpi-card">
+                    <span class="kpi-label">Consistencia (Semanas activas)</span>
+                    <div id="kpi-consistencia" class="kpi-big-number">--%</div>
+                    <p id="kpi-consistencia-detalle" class="kpi-detail">Calculando ritmo...</p>
+                </div>
+            </div>
+
+            <!-- Gráficas -->
+            <div class="charts-grid">
+                <div class="accent-block chart-container">
+                    <h3>Distribución por Año</h3>
+                    <div class="canvas-wrapper">
+                        <canvas id="graficaAnios"></canvas>
+                    </div>
+                </div>
+
+                <div class="accent-block chart-container">
+                    <h3>Sesiones por Día de la Semana</h3>
+                    <div class="canvas-wrapper">
+                        <canvas id="graficaDias"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 
+    <!-- Librerías externas por CDN -->
+    <script src="https://jsdelivr.net"></script>
+    <script src="https://jsdelivr.net"></script>
+    <!-- Tu archivo de lógica -->
+    <script src="app.js"></script>
 </body>
 </html>
